@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+mysql-connector-python
+reportlab
+qrcode[pil]
+Pillow
+pydantic[email]
+python-dotenv

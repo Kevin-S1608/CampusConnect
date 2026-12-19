@@ -1,0 +1,578 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CampusConnect | College Event Registration</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="site-header">
+
+        <nav class="navbar">
+
+            <a class="logo" href="#home">
+                CAMPUS<span>CONNECT.</span>
+            </a>
+
+            <div class="nav-links">
+                <a href="#home">Home</a>
+                <a href="#register">Register</a>
+                <a href="#management">My Ticket</a>
+            </div>
+
+            <a class="nav-button" href="#register">
+                Join The Fest <span>→</span>
+            </a>
+
+        </nav>
+
+    </header>
+
+
+    <main>
+
+        <!-- HERO SECTION -->
+
+        <section class="hero" id="home">
+
+            <div class="hero-shade"></div>
+
+            <!-- LEFT HERO CONTENT -->
+
+            <div class="hero-content">
+
+                <span class="event-tag">
+                    <span class="live-dot"></span>
+                    THE CAMPUS EXPERIENCE STARTS HERE
+                </span>
+
+                <h1>
+                    ONE CAMPUS.<br>
+                    <span>
+                        ENDLESS<br>
+                        ENERGY.
+                    </span>
+                </h1>
+
+                <p class="hero-description">
+                    Great people. Incredible events. Unforgettable experiences.
+                    Find your event, secure your spot, and be part of the excitement.
+                </p>
+
+                <div class="hero-actions">
+
+                    <a href="#register" class="primary-button">
+                        Explore Events <span>→</span>
+                    </a>
+
+                    <a href="#management" class="secondary-button">
+                        Manage Registration
+                    </a>
+
+                </div>
+
+                <div class="hero-footer">
+
+                    <span>YOUR MOMENT.</span>
+                    <span>YOUR STAGE.</span>
+                    <span>YOUR CAMPUS. ⚡</span>
+
+                </div>
+
+            </div>
+
+
+            <!-- RIGHT REGISTRATION PANEL -->
+
+            <div class="registration-panel" id="register">
+
+                <div class="panel-heading">
+
+                    <span class="section-tag">
+                        ✦ SECURE YOUR SPOT
+                    </span>
+
+                    <h2>Event Registration</h2>
+
+                    <p>
+                        Fill in your details and join the excitement.
+                    </p>
+
+                </div>
+
+
+                <form
+                    id="registrationForm"
+                    onsubmit="registerStudent(event)"
+                >
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label for="student_name">
+                                STUDENT NAME
+                            </label>
+
+                            <input
+                                type="text"
+                                id="student_name"
+                                placeholder="Enter your full name"
+                                autocomplete="name"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="roll_no">
+                                ROLL NUMBER
+                            </label>
+
+                            <input
+                                type="text"
+                                id="roll_no"
+                                placeholder="Enter roll number"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="department">
+                                DEPARTMENT
+                            </label>
+
+                            <select id="department" required>
+
+                                <option value="">Select Department</option>
+                                <option value="AI&DS">AI &amp; DS</option>
+                                <option value="CSE">CSE</option>
+                                <option value="AIML">AIML</option>
+                                <option value="BIOTECH">BIOTECH</option>
+                                <option value="IT">IT</option>
+                                <option value="ECE">ECE</option>
+                                <option value="EEE">EEE</option>
+                                <option value="MECH">Mechanical</option>
+                                <option value="CIVIL">Civil</option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="year">
+                                ACADEMIC YEAR
+                            </label>
+
+                            <select id="year" required>
+
+                                <option value="">Select Year</option>
+                                <option value="1">First Year</option>
+                                <option value="2">Second Year</option>
+                                <option value="3">Third Year</option>
+                                <option value="4">Fourth Year</option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="phone">
+                                PHONE NUMBER
+                            </label>
+
+                            <input
+                                type="tel"
+                                id="phone"
+                                placeholder="10-digit phone number"
+                                pattern="[0-9]{10}"
+                                maxlength="10"
+                                autocomplete="tel"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label for="email">
+                                EMAIL ADDRESS
+                            </label>
+
+                            <input
+                                type="email"
+                                id="email"
+                                placeholder="Enter your email"
+                                autocomplete="email"
+                                required
+                            >
+
+                        </div>
+
+
+                        <div class="form-group full-width">
+
+                            <label for="event_name">
+                                CHOOSE YOUR EVENT
+                            </label>
+
+                            <select id="event_name" required>
+
+                                <option value="">Select an Event</option>
+
+                                <option value="Technical Symposium">
+                                    Technical Symposium
+                                </option>
+
+                                <option value="Coding Challenge">
+                                    Coding Challenge
+                                </option>
+
+                                <option value="Hackathon">
+                                    Hackathon
+                                </option>
+
+                                <option value="Paper Presentation">
+                                    Paper Presentation
+                                </option>
+
+                                <option value="Project Expo">
+                                    Project Expo
+                                </option>
+
+                                <option value="Cultural Fest">
+                                    Cultural Fest
+                                </option>
+
+                                <option value="Gaming Event">
+                                    Gaming Event
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+
+                    <button
+                        type="submit"
+                        id="registerButton"
+                        class="register-button"
+                    >
+                        Complete Registration <span>→</span>
+                    </button>
+
+
+                    <p
+                        id="registrationMessage"
+                        class="message"
+                        role="status"
+                        aria-live="polite"
+                    ></p>
+
+
+                    <p class="secure-note">
+                        Your details are used for event registration and confirmation.
+                    </p>
+
+                </form>
+
+
+                <!-- DIGITAL REGISTRATION TICKET -->
+
+                <div
+                    id="registrationTicket"
+                    class="registration-ticket"
+                    hidden
+                >
+
+                    <div class="ticket-top">
+
+                        <div>
+
+                            <span class="ticket-brand">
+                                CAMPUSCONNECT.
+                            </span>
+
+                            <p class="ticket-subtitle">
+                                OFFICIAL EVENT PASS
+                            </p>
+
+                        </div>
+
+                        <span class="ticket-status">
+                            ✓ CONFIRMED
+                        </span>
+
+                    </div>
+
+
+                    <div class="ticket-main">
+
+                        <span class="ticket-eyebrow">
+                            YOUR CAMPUS EXPERIENCE STARTS HERE
+                        </span>
+
+                        <h3>YOU'RE IN! 🎉</h3>
+
+                        <p>
+                            Your registration is officially confirmed.
+                            Get ready for something extraordinary!
+                        </p>
+
+                    </div>
+
+
+                    <div class="ticket-details">
+
+                        <div class="ticket-detail">
+                            <span>ATTENDEE NAME</span>
+                            <strong id="ticketName">-</strong>
+                        </div>
+
+                        <div class="ticket-detail">
+                            <span>ROLL NUMBER</span>
+                            <strong id="ticketRoll">-</strong>
+                        </div>
+
+                        <div class="ticket-detail">
+                            <span>DEPARTMENT</span>
+                            <strong id="ticketDepartment">-</strong>
+                        </div>
+
+                        <div class="ticket-detail">
+                            <span>ACADEMIC YEAR</span>
+                            <strong id="ticketYear">-</strong>
+                        </div>
+
+                        <div class="ticket-detail full-width">
+                            <span>EVENT</span>
+                            <strong id="ticketEvent">-</strong>
+                        </div>
+
+                    </div>
+
+
+                    <div class="ticket-bottom">
+
+                        <div>
+                            <span>REGISTRATION ID</span>
+                            <strong id="ticketId">#0000</strong>
+                        </div>
+
+                        <div
+                            id="ticketEmailStatus"
+                            class="ticket-email-status"
+                        >
+                            📧 EMAIL STATUS PENDING
+                        </div>
+
+                    </div>
+
+
+                    <div class="ticket-footer">
+                        ONE CAMPUS. ENDLESS ENERGY. ⚡
+                    </div>
+
+
+                    <a
+                        id="downloadTicketButton"
+                        class="download-ticket-button"
+                        href="#"
+                        hidden
+                    >
+                        ↓ DOWNLOAD YOUR PDF TICKET
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+             SECURE TICKET RETRIEVAL
+        ====================================== -->
+
+        <section
+            class="management-section"
+            id="management"
+        >
+
+            <div class="section-heading">
+
+                <span class="section-tag">
+                    ✦ SECURE TICKET ACCESS
+                </span>
+
+                <h2>
+                    Retrieve Your <span>Ticket</span>
+                </h2>
+
+                <p>
+                    Access your confirmed event ticket securely
+                    using your registered email address.
+                </p>
+
+            </div>
+
+
+            <div class="management-grid">
+
+                <div class="management-card">
+
+                    <div class="management-icon">
+                        🔐
+                    </div>
+
+                    <h3>Verify Your Email</h3>
+
+                    <p>
+                        Enter the email address used during
+                        registration. We'll send you a verification code.
+                    </p>
+
+
+                    <!-- EMAIL INPUT -->
+
+                    <div class="search-box">
+
+                        <input
+                            type="email"
+                            id="ticketLookupEmail"
+                            placeholder="Enter registered email"
+                            autocomplete="email"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="management-button"
+                            id="sendTicketOtpButton"
+                            onclick="requestTicketOtp()"
+                        >
+                            Send OTP →
+                        </button>
+
+                    </div>
+
+
+                    <!-- OTP VERIFICATION -->
+
+                    <div id="ticketOtpSection" hidden>
+
+                        <p>
+                            Enter the six-digit verification code
+                            sent to your registered email.
+                        </p>
+
+                        <div class="search-box">
+
+                            <input
+                                type="text"
+                                id="ticketOtp"
+                                placeholder="Enter 6-digit OTP"
+                                inputmode="numeric"
+                                autocomplete="one-time-code"
+                                maxlength="6"
+                                pattern="[0-9]{6}"
+                            >
+
+                            <button
+                                type="button"
+                                class="management-button"
+                                id="verifyTicketOtpButton"
+                                onclick="verifyTicketOtp()"
+                            >
+                                Verify →
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- STATUS -->
+
+                    <div
+                        id="ticketLookupMessage"
+                        class="result-area"
+                        role="status"
+                        aria-live="polite"
+                    ></div>
+
+
+                    <!-- SECURE DOWNLOAD -->
+
+                    <div id="secureTicketResult" hidden>
+
+                        <h3>Verification Successful!</h3>
+
+                        <p>
+                            Your ticket is ready.
+                        </p>
+
+                        <a
+                            id="secureTicketDownload"
+                            class="download-ticket-button"
+                            href="#"
+                        >
+                            ↓ DOWNLOAD YOUR TICKET
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer class="site-footer">
+
+        <a href="#home" class="footer-logo">
+            CAMPUS<span>CONNECT.</span>
+        </a>
+
+        <p>
+            One Campus. Endless Energy. ⚡
+        </p>
+
+        <p class="copyright">
+            © 2026 CampusConnect. All Rights Reserved.
+        </p>
+
+    </footer>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
