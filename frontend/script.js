@@ -3,7 +3,7 @@
 // CAMPUSCONNECT - COLLEGE EVENT REGISTRATION
 // ==========================================
 
-const API = "https://campusconnect-az6p.onrender.com/";
+const API = "https://campusconnect-az6p.onrender.com";
 
 // Secure token stays in memory only.
 // Never store it in localStorage or sessionStorage.
