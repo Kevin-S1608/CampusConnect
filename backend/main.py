@@ -1,17 +1,17 @@
-
 import os
 import io
 import html
 import hmac
 import hashlib
 import secrets
-import smtplib
 import traceback
+import base64
+import json
+import socket
+import urllib.request
+import urllib.error
 
 from datetime import datetime
-from email.message import EmailMessage
-from email.header import Header
-from email.utils import formataddr
 
 import mysql.connector
 from mysql.connector import IntegrityError
@@ -65,6 +65,183 @@ PUBLIC_BASE_URL = os.getenv(
     "PUBLIC_BASE_URL",
     "http://127.0.0.1:8000"
 ).rstrip("/")
+
+
+# =========================================================
+# RESEND EMAIL CONFIGURATION
+# =========================================================
+
+RESEND_API_URL = "https://api.resend.com/emails"
+
+RESEND_FROM_EMAIL = os.getenv(
+    "RESEND_FROM_EMAIL",
+    "CampusConnect <onboarding@resend.dev>"
+)
+
+
+def send_resend_email(
+    to_email,
+    subject,
+    html_body,
+    text_body,
+    attachments=None
+):
+    api_key = os.getenv("RESEND_API_KEY")
+
+    if not api_key:
+        raise RuntimeError(
+            "RESEND_API_KEY is not configured."
+        )
+
+    print("\n========== RESEND NETWORK DIAGNOSTICS ==========")
+    print("RESEND API HOST: api.resend.com")
+    print("API KEY CONFIGURED:", bool(api_key))
+
+    # Diagnostic only: report DNS and IPv4/IPv6 connectivity.
+    # A failed diagnostic must not prevent the actual HTTPS request,
+    # because urllib may use a different address-selection strategy.
+    try:
+        addresses = socket.getaddrinfo(
+            "api.resend.com",
+            443,
+            family=socket.AF_UNSPEC,
+            type=socket.SOCK_STREAM
+        )
+
+        unique_addresses = []
+        seen_addresses = set()
+
+        for family, socktype, proto, canonname, sockaddr in addresses:
+            address = sockaddr[0]
+            key = (family, address)
+
+            if key not in seen_addresses:
+                seen_addresses.add(key)
+                unique_addresses.append(
+                    (family, socktype, proto, sockaddr)
+                )
+
+        print("DNS RESOLUTION: SUCCESS")
+        print(
+            "RESOLVED ADDRESSES:",
+            ", ".join(
+                address[1][0]
+                for address in unique_addresses
+            ) or "None"
+        )
+
+        for family, socktype, proto, sockaddr in unique_addresses:
+            protocol = (
+                "IPv4" if family == socket.AF_INET
+                else "IPv6" if family == socket.AF_INET6
+                else f"Address family {family}"
+            )
+
+            diagnostic_socket = None
+
+            try:
+                diagnostic_socket = socket.socket(
+                    family,
+                    socktype,
+                    proto
+                )
+                diagnostic_socket.settimeout(8)
+                diagnostic_socket.connect(sockaddr)
+
+                print(f"{protocol} TCP CONNECTION: SUCCESS")
+
+            except OSError as diagnostic_error:
+                print(
+                    f"{protocol} TCP CONNECTION FAILED:",
+                    type(diagnostic_error).__name__,
+                    str(diagnostic_error)
+                )
+
+            finally:
+                if diagnostic_socket is not None:
+                    diagnostic_socket.close()
+
+    except Exception as diagnostic_error:
+        print(
+            "NETWORK DIAGNOSTIC COULD NOT COMPLETE:",
+            type(diagnostic_error).__name__,
+            str(diagnostic_error)
+        )
+
+    print("========== END NETWORK DIAGNOSTICS ==========\n")
+
+    payload = {
+        "from": RESEND_FROM_EMAIL,
+        "to": [str(to_email)],
+        "subject": subject,
+        "html": html_body,
+        "text": text_body
+    }
+
+    if attachments:
+        payload["attachments"] = attachments
+
+    data = json.dumps(payload).encode("utf-8")
+
+    email_request = urllib.request.Request(
+        RESEND_API_URL,
+        data=data,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
+
+    try:
+        print("ATTEMPTING RESEND HTTPS REQUEST...")
+
+        with urllib.request.urlopen(
+            email_request,
+            timeout=30
+        ) as response:
+
+            result = json.loads(
+                response.read().decode("utf-8")
+            )
+
+            print(
+                "RESEND EMAIL ACCEPTED:",
+                result.get("id")
+            )
+
+            return result
+
+    except urllib.error.HTTPError as error:
+        error_body = error.read().decode(
+            "utf-8",
+            errors="replace"
+        )
+
+        print(
+            "RESEND API ERROR:",
+            error.code,
+            error_body
+        )
+
+        raise
+
+    except urllib.error.URLError as error:
+        print(
+            "RESEND CONNECTION ERROR:",
+            repr(error.reason)
+        )
+        traceback.print_exc()
+        raise
+
+    except OSError as error:
+        print(
+            "RESEND NETWORK ERROR:",
+            type(error).__name__,
+            str(error)
+        )
+        traceback.print_exc()
+        raise
 
 
 # =========================================================
@@ -165,23 +342,11 @@ def ensure_ticket_security_table(cursor):
 
 def send_ticket_otp_email(email, otp):
 
-    sender_email = os.getenv("SMTP_EMAIL")
-    app_password = os.getenv("SMTP_APP_PASSWORD")
-
-    if not sender_email or not app_password:
-        raise RuntimeError("SMTP configuration is missing.")
-
-    msg = EmailMessage()
-
-    msg["Subject"] = "CampusConnect | Your Ticket Verification Code"
-
-    msg["From"] = formataddr(
-        ("CampusConnect", sender_email)
+    subject = (
+        "CampusConnect | Your Ticket Verification Code"
     )
 
-    msg["To"] = email
-
-    msg.set_content(f"""
+    text_body = f"""
 Hello!
 
 You requested secure access to your CampusConnect event ticket.
@@ -198,9 +363,9 @@ If you did not request this code, you can ignore this email.
 
 CampusConnect Team
 ONE CAMPUS. ENDLESS ENERGY.
-""")
+"""
 
-    msg.add_alternative(f"""
+    html_body = f"""
 <!DOCTYPE html>
 <html>
 <body style="
@@ -265,24 +430,14 @@ ONE CAMPUS. ENDLESS ENERGY.
 
 </body>
 </html>
-""", subtype="html")
+"""
 
-    with smtplib.SMTP(
-        "smtp.gmail.com",
-        587,
-        timeout=120
-    ) as server:
-
-        server.ehlo()
-        server.starttls()
-        server.ehlo()
-
-        server.login(
-            sender_email,
-            app_password.replace(" ", "")
-        )
-
-        server.send_message(msg)
+    return send_resend_email(
+        to_email=email,
+        subject=subject,
+        html_body=html_body,
+        text_body=text_body
+    )
 
 
 # =========================================================
@@ -415,8 +570,6 @@ def request_ticket_otp(request: TicketOTPRequest):
         if connection and connection.is_connected():
             connection.close()
 
-    # Send OTP after closing the database connection.
-
     try:
 
         send_ticket_otp_email(email, otp)
@@ -426,6 +579,7 @@ def request_ticket_otp(request: TicketOTPRequest):
     except Exception as error:
 
         print("OTP EMAIL DELIVERY ERROR:", str(error))
+        traceback.print_exc()
 
         connection = None
         cursor = None
@@ -450,7 +604,10 @@ def request_ticket_otp(request: TicketOTPRequest):
 
         except Exception as cleanup_error:
 
-            print("OTP CLEANUP ERROR:", str(cleanup_error))
+            print(
+                "OTP CLEANUP ERROR:",
+                str(cleanup_error)
+            )
 
         finally:
 
@@ -664,9 +821,6 @@ def secure_ticket_download(access_token: str):
         connection = get_connection()
         cursor = connection.cursor(dictionary=True)
 
-        # Lock and consume the access token so it cannot
-        # be reused for another download.
-
         cursor.execute(
             """
             SELECT email
@@ -732,9 +886,6 @@ def secure_ticket_download(access_token: str):
 
         if connection and connection.is_connected():
             connection.close()
-
-    # Retrieve the most recent registration belonging
-    # to the verified email address.
 
     connection = None
     cursor = None
@@ -845,8 +996,6 @@ def generate_ticket(student, registration_id):
         pagesize=(width, height)
     )
 
-    # WHITE BACKGROUND
-
     pdf.setFillColor(HexColor("#FFFFFF"))
 
     pdf.rect(
@@ -880,8 +1029,6 @@ def generate_ticket(student, registration_id):
         stroke=0
     )
 
-    # COLORS
-
     NAVY = HexColor("#172554")
     PURPLE = HexColor("#6D28D9")
     CYAN = HexColor("#0891B2")
@@ -889,8 +1036,6 @@ def generate_ticket(student, registration_id):
     DARK = HexColor("#0F172A")
     LIGHT = HexColor("#F1F5F9")
     GREEN = HexColor("#15803D")
-
-    # TEXT HELPERS
 
     def draw_text(
         x, y, value,
@@ -945,8 +1090,6 @@ def generate_ticket(student, registration_id):
                 "Helvetica-Bold"
             )
 
-    # HEADER
-
     draw_text(
         28,
         height - 45,
@@ -986,8 +1129,6 @@ def generate_ticket(student, registration_id):
         "Helvetica-Bold"
     )
 
-    # EVENT INFORMATION
-
     event_lines = simpleSplit(
         str(student["event_name"]),
         "Helvetica-Bold",
@@ -1009,8 +1150,6 @@ def generate_ticket(student, registration_id):
         )
 
         event_y -= 16
-
-    # INFORMATION PANEL
 
     panel_x = 25
     panel_y = 61
@@ -1063,8 +1202,6 @@ def generate_ticket(student, registration_id):
         f"CC-{registration_id:06d}",
         110
     )
-
-    # QR PANEL
 
     qr_image = generate_qr_image(
         student["qr_token"]
@@ -1135,8 +1272,6 @@ def generate_ticket(student, registration_id):
         6,
         MUTED
     )
-
-    # FOOTER
 
     pdf.setStrokeColor(HexColor("#E2E8F0"))
     pdf.setLineWidth(0.7)
@@ -1344,7 +1479,7 @@ def public_verify_ticket(token: str):
 
 
 # =========================================================
-# EMAIL CONFIRMATION SENDER
+# EMAIL CONFIRMATION SENDER - RESEND
 # =========================================================
 
 def send_confirmation_email(
@@ -1352,17 +1487,6 @@ def send_confirmation_email(
     registration_id,
     ticket_pdf
 ):
-
-    sender_email = os.getenv("SMTP_EMAIL")
-    app_password = os.getenv("SMTP_APP_PASSWORD")
-
-    if not sender_email or not app_password:
-
-        raise ValueError(
-            "SMTP_EMAIL or SMTP_APP_PASSWORD is missing."
-        )
-
-    app_password = app_password.replace(" ", "")
 
     name = html.escape(str(student["student_name"]))
     event = html.escape(str(student["event_name"]))
@@ -1372,20 +1496,7 @@ def send_confirmation_email(
 
     registration_code = f"CC-{registration_id:06d}"
 
-    msg = EmailMessage()
-
-    msg["Subject"] = str(
-        Header(
-            "You're Registered! | CampusConnect",
-            "utf-8"
-        )
-    )
-
-    msg["From"] = formataddr(
-        ("CampusConnect", sender_email)
-    )
-
-    msg["To"] = student["email"]
+    subject = "You're Registered! | CampusConnect"
 
     plain_text = f"""
 Hello {student['student_name']}!
@@ -1408,8 +1519,6 @@ ONE CAMPUS. ENDLESS ENERGY.
 
 CampusConnect Team
 """
-
-    msg.set_content(plain_text)
 
     html_body = f"""
 <!DOCTYPE html>
@@ -1684,38 +1793,24 @@ Automated registration confirmation email.
 </html>
 """
 
-    msg.add_alternative(
-        html_body,
-        subtype="html"
-    )
-
-    msg.add_attachment(
-        ticket_pdf,
-        maintype="application",
-        subtype="pdf",
-        filename=(
+    attachment = {
+        "filename": (
             f"CampusConnect_Ticket_{registration_id}.pdf"
-        )
-    )
+        ),
+        "content": base64.b64encode(
+            ticket_pdf
+        ).decode("ascii")
+    }
 
     try:
 
-        with smtplib.SMTP(
-            "smtp.gmail.com",
-            587,
-            timeout=120
-        ) as server:
-
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
-
-            server.login(
-                sender_email,
-                app_password
-            )
-
-            server.send_message(msg)
+        send_resend_email(
+            to_email=student["email"],
+            subject=subject,
+            html_body=html_body,
+            text_body=plain_text,
+            attachments=[attachment]
+        )
 
         print(
             "EMAIL SENT SUCCESSFULLY:",
