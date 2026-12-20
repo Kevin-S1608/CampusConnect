@@ -97,9 +97,6 @@ def send_resend_email(
     print("RESEND API HOST: api.resend.com")
     print("API KEY CONFIGURED:", bool(api_key))
 
-    # Diagnostic only: report DNS and IPv4/IPv6 connectivity.
-    # A failed diagnostic must not prevent the actual HTTPS request,
-    # because urllib may use a different address-selection strategy.
     try:
         addresses = socket.getaddrinfo(
             "api.resend.com",
@@ -122,15 +119,17 @@ def send_resend_email(
                 )
 
         print("DNS RESOLUTION: SUCCESS")
+
         print(
             "RESOLVED ADDRESSES:",
             ", ".join(
-                address[1][0]
+                address[3][0]
                 for address in unique_addresses
             ) or "None"
         )
 
         for family, socktype, proto, sockaddr in unique_addresses:
+
             protocol = (
                 "IPv4" if family == socket.AF_INET
                 else "IPv6" if family == socket.AF_INET6
@@ -145,6 +144,7 @@ def send_resend_email(
                     socktype,
                     proto
                 )
+
                 diagnostic_socket.settimeout(8)
                 diagnostic_socket.connect(sockaddr)
 
@@ -188,7 +188,9 @@ def send_resend_email(
         data=data,
         headers={
             "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "CampusConnect/1.0"
         },
         method="POST"
     )
@@ -213,6 +215,7 @@ def send_resend_email(
             return result
 
     except urllib.error.HTTPError as error:
+
         error_body = error.read().decode(
             "utf-8",
             errors="replace"
@@ -227,19 +230,23 @@ def send_resend_email(
         raise
 
     except urllib.error.URLError as error:
+
         print(
             "RESEND CONNECTION ERROR:",
             repr(error.reason)
         )
+
         traceback.print_exc()
         raise
 
     except OSError as error:
+
         print(
             "RESEND NETWORK ERROR:",
             type(error).__name__,
             str(error)
         )
+
         traceback.print_exc()
         raise
 
