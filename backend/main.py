@@ -514,7 +514,7 @@ def request_ticket_otp(request: TicketOTPRequest):
         )
 
         cursor.execute(
-            """
+            f"""
             INSERT INTO ticket_access_otps
             (
                 email,
@@ -529,9 +529,9 @@ def request_ticket_otp(request: TicketOTPRequest):
             (
                 %s,
                 %s,
-                DATE_ADD(NOW(), INTERVAL 5 MINUTE),
+                DATE_ADD(NOW(), INTERVAL {OTP_EXPIRY_MINUTES} MINUTE),
                 0,
-                DATE_ADD(NOW(), INTERVAL 60 SECOND),
+                DATE_ADD(NOW(), INTERVAL {OTP_RESEND_SECONDS} SECOND),
                 NULL,
                 NULL
             )
@@ -753,14 +753,14 @@ def verify_ticket_otp(request: TicketOTPVerifyRequest):
         ).hexdigest()
 
         cursor.execute(
-            """
+            f"""
             UPDATE ticket_access_otps
             SET
                 otp_hash = NULL,
                 expires_at = NULL,
                 access_token_hash = %s,
                 access_expires_at =
-                    DATE_ADD(NOW(), INTERVAL 10 MINUTE)
+                    DATE_ADD(NOW(), INTERVAL {TICKET_ACCESS_MINUTES} MINUTE)
             WHERE email = %s
             """,
             (access_hash, email)
