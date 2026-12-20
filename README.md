@@ -10,12 +10,6 @@
   <a href="https://campusconnect-az6p.onrender.com/docs">📚 API Documentation</a>
 </p>
 
-## 🌐 Live Website Preview
-
-<p align="center">
-  <img src="homepage.jpg" alt="CampusConnect homepage" width="100%">
-</p>
-
 ---
 
 ## 🚀 About the Project
@@ -51,6 +45,13 @@ Built with a Python FastAPI backend and a responsive web frontend, CampusConnect
 | Email Service | Resend API |
 | Deployment | Render |
 | API Documentation | FastAPI / Swagger UI |
+
+
+## 🌐 Live Website Preview
+
+<p align="center">
+  <img src="homepage.jpg" alt="CampusConnect homepage" width="100%">
+</p>
 
 ## 🏗️ Project Structure
 
