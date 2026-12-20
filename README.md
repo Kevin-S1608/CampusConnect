@@ -10,6 +10,12 @@
   <a href="https://campusconnect-az6p.onrender.com/docs">📚 API Documentation</a>
 </p>
 
+## 🌐 Live Website Preview
+
+<p align="center">
+  <img src="homepage.jpg" alt="CampusConnect homepage" width="100%">
+</p>
+
 ---
 
 ## 🚀 About the Project
@@ -62,6 +68,7 @@ CampusConnect/
 │   ├── script.js
 │   └── style.css
 │
+├── homepage.jpg
 ├── .env.example
 └── .gitignore
 ```
